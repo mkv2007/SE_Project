@@ -1,0 +1,1 @@
+I want an online store for handmade ceramics where customers can browse by style, choose a product, place an order, track delivery and request an item return. The shop team should manage products and stock.

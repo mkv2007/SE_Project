@@ -1,0 +1,1 @@
+An easy returns portal for an existing clothing store, where customers can request a return, receive collection updates and track replacement items. Support and warehouse staff should manage the process.

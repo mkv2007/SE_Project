@@ -1,208 +1,77 @@
-# RikuAI
+# SE_PROJECT - E-commerce Project Requirements Generator
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Node.js](https://img.shields.io/badge/Node.js-%3E%3D22.13-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
-[![Mastra](https://img.shields.io/badge/Built%20with-Mastra-6366f1)](https://mastra.ai)
-[![LM Studio](https://img.shields.io/badge/Inference-LM%20Studio-0ea5e9)](https://lmstudio.ai)
-[![TypeScript](https://img.shields.io/badge/TypeScript-6.x-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+Enter one basic project idea. SE_PROJECT automatically analyzes it with LM Studio, makes explicit assumptions, generates complete requirements, selects and explains an appropriate SDLC model, and assembles an IEEE-style Software Requirements Specification with UML diagrams. No technical questionnaire, follow-up questions, account setup or approval steps are required.
 
-**RikuAI** is a local-first finance requirements assistant. Two agents run in sequence: **Requirements Agent** lists software requirements; **SDLC Selection Agent** picks and justifies a lifecycle for that specification. Telegram and Studio workflow `requirements-then-sdlc` both use this pipeline. Only provenance-tracked material under `docs/ingested/` is indexed.
+The application focuses exclusively on e-commerce. Previous domain modules, interview tools, reviewer workflows, research dashboards and source-upload screens have been removed. The existing `.env` and older saved databases are preserved; the new application only reads its new e-commerce data directory.
 
----
+## Start on Windows
 
-## Overview
+1. Open LM Studio, load a chat model supporting JSON-schema output, and start its local server (normally port 1234).
+2. Double-click `start_workspace.cmd`.
+3. Open **http://localhost:4120** and describe the store, marketplace or commerce module you want to build.
 
-RikuAI is built for engineers who want an architecture partner that thinks in tradeoffs, not templates. It combines a local language model, document retrieval, persistent working memory, and a mobile-friendly chat interface into a single agent you control end to end.
+The launcher uses Node 24. For development with Node 22.22+ installed:
 
-| Capability | What it does |
-| --- | --- |
-| **Architecture reasoning** | Produces concrete, implementation-ready guidance with explicit assumptions and tradeoffs |
-| **Document RAG** | Indexes `docs/` on startup and cites source files in answers |
-| **Persistent memory** | Tracks requirements, decisions, and open questions per user and thread |
-| **Telegram interface** | Streams responses to a private bot with `/new` and `/compact` session controls |
-| **Extensible skills** | Drop-in `SKILL.md` files extend behavior without code changes |
-
-## Finance agents
-
-There is no single “do everything” agent for the course demo.
-
-| Studio entry | Role |
-| --- | --- |
-| **Requirements Agent** | (i) Identify and list software requirements |
-| **SDLC Selection Agent** | (ii) Identify a suitable SDLC for that specification |
-| **requirements-then-sdlc** (Workflows tab) | Runs (i) then (ii) and concatenates the two documents |
-| **Riku Coordinator** | Telegram only; do not chat this for the evaluation |
-
-Start with `npm run dev`. In Studio open **Workflows → requirements-then-sdlc** and paste the loan-origination brief (`prompt`). When it finishes, open `artifacts/evaluation/latest.md` (Cmd+Shift+V) or `latest.html` in a browser — you do not copy one agent into the other. Confirm jurisdiction and legal conclusions with authorised reviewers.
-
----
-
-## Architecture
-
-```
-┌─────────────────────────────────────────────────────────────────┐
-│                         Interfaces                              │
-│   Mastra Studio (local)          Telegram Bot (streaming)       │
-└────────────────────────────┬────────────────────────────────────┘
-                             │
-┌────────────────────────────▼────────────────────────────────────┐
-│                    Architect Agent (Mastra)                     │
-│   Instructions · Working memory · Channel handlers              │
-└──────┬──────────────────┬──────────────────┬────────────────────┘
-       │                  │                  │
-       ▼                  ▼                  ▼
-┌─────────────┐   ┌───────────────┐   ┌──────────────────┐
-│  LM Studio  │   │  LibSQL Store │   │  Workspace RAG   │
-│  Chat model │   │  Session mem  │   │  docs/ + skills/ │
-│  Embeddings │   │  Thread state │   │  Vector search   │
-└─────────────┘   └───────────────┘   └──────────────────┘
-```
-
-### Components
-
-| Layer | Technology | Role |
-| --- | --- | --- |
-| **Agent runtime** | [Mastra](https://mastra.ai) | Orchestrates the agent, memory, workspace, and channels |
-| **Inference** | [LM Studio](https://lmstudio.ai) | OpenAI-compatible local chat model |
-| **Session storage** | LibSQL (`architect.db`) | Conversation history and working memory |
-| **Document search** | Mastra BM25 | Fast local retrieval over indexed source text |
-| **Knowledge base** | `docs/ingested/` | Original, provenance-tracked publisher material |
-| **Skills** | `skills/<name>/SKILL.md` | Optional domain playbooks loaded on demand |
-| **Messaging** | Telegram (`@chat-adapter/telegram`) | Mobile access with streaming replies |
-
----
-
-## How It Works
-
-1. **Startup** — Mastra boots the agents, connects to LM Studio, and BM25-indexes searchable text, Markdown, and YAML under `docs/ingested/`.
-2. **Query** — Each request BM25-searches the workspace (topK 5) in code and attaches the passages before the model writes.
-3. **Reasoning** — The model applies architecture-focused instructions: fill gaps with labeled assumptions, separate facts from guesses, and prefer the smallest reliable design.
-4. **Memory** — Working memory persists project context, confirmed requirements, and decisions per Telegram user and thread.
-5. **Delivery** — Replies stream to Telegram (or Mastra Studio locally). Source files are cited when RAG contributed to the answer.
-
-### Telegram commands
-
-| Command | Action |
-| --- | --- |
-| `/new` | Start a fresh conversation thread |
-| `/compact` | Summarize and preserve context, then reset the thread |
-
----
-
-## Quick Start
-
-### Prerequisites
-
-- **Node.js** ≥ 22.13
-- **LM Studio** — [Download](https://lmstudio.ai/download)
-- **Telegram bot** (optional) — Create via [@BotFather](https://t.me/BotFather)
-
-### 1. Install LM Studio
-
-Download and install LM Studio for your platform. Open the app and start the local server (default: `http://127.0.0.1:1234`).
-
-### 2. Download models
-
-Load these models in LM Studio before starting RikuAI:
-
-| Model | Purpose | Default identifier |
-| --- | --- | --- |
-| Chat | Architecture reasoning | `qwen/qwen3.5-9b` |
-
-### 3. Configure environment
-
-```bash
-git clone https://github.com/AppajiDheeraj/RikuAI.git
-cd RikuAI
+```powershell
 npm install
-cp .env.example .env
-```
-
-Edit `.env` with your values:
-
-```bash
-# LM Studio
-LM_STUDIO_BASE_URL=http://127.0.0.1:1234/v1
-LM_STUDIO_API_KEY=lm-studio
-LM_STUDIO_MODEL=qwen/qwen3.5-9b
-
-# Telegram (optional — Mastra Studio works without it)
-TELEGRAM_BOT_TOKEN=
-TELEGRAM_BOT_USERNAME=
-TELEGRAM_MODE=polling
-
-# Storage (defaults work for local development)
-MASTRA_DATABASE_URL=file:./architect.db
-```
-
-### 4. Add knowledge
-
-Add source originals and mechanically extracted `.txt`, `.md`, or `.yaml` files under `docs/ingested/`, then update `docs/CORPUS_SOURCES.md` and `docs/CORPUS_SHA256.txt`.
-
-### 5. Add skills (optional)
-
-Create `skills/<skill-name>/SKILL.md` with valid `name` and `description` frontmatter. The description tells the model when to activate the skill. Skills are discovered automatically — no code changes required.
-
-### 6. Run
-
-```bash
 npm run dev
 ```
 
-- **Mastra Studio** — Available at the local dev URL printed in the terminal.
-- **Telegram** — Message your bot once `TELEGRAM_BOT_TOKEN` is set.
+An existing `.env` is honored. For a fresh setup, copy `.env.example` to `.env`. Set `LM_STUDIO_MODEL` to the exact model identifier returned by LM Studio, or leave it blank to discover one available chat model. An embeddings model does not count as a chat model.
 
-### 7. Verify
+This workspace uses **SE_PROJECT-Analyst** as the API alias for **Qwen3.5-9B Q4_K_M**. The alias names the project assistant; it does not represent a separately trained model. The underlying model and weights remain Qwen. The workspace's `.env` selects `LM_STUDIO_MODEL=SE_PROJECT-Analyst`.
 
-```bash
+After restarting LM Studio, double-click `start_studio.cmd` before starting the web app. It starts the local model server, reuses an already loaded alias or loads the downloaded `qwen3.5-9b` model under that alias, then checks the connection. If Qwen is already loaded under its default identifier, eject that instance first to avoid loading two copies. The alias load uses a 16,384-token context and one concurrent prediction. No model download is performed. LM Studio's model information panel will continue to show the actual Qwen model name.
+
+The equivalent manual load command is `lms load qwen3.5-9b --identifier SE_PROJECT-Analyst --context-length 16384 --parallel 1`. Use the same identifier in `.env` when loading it manually. Other chat models remain supported by setting their actual API identifier instead; `start_studio.cmd` specifically prepares this workspace's Qwen alias.
+
+```dotenv
+LM_STUDIO_BASE_URL=http://127.0.0.1:1234/v1
+LM_STUDIO_API_KEY=lm-studio
+LM_STUDIO_MODEL=SE_PROJECT-Analyst
+LM_STUDIO_TIMEOUT_MS=1200000
+LM_STUDIO_MAX_TOKENS=7000
+SE_PROJECT_PORT=4120
+```
+
+An 8k context window supports short ideas; 16k-32k gives more room for detailed descriptions. The application uses five bounded JSON-schema generation stages, streams the responses, requests non-thinking generation with LM Studio compatibility flags, validates output and retries invalid or truncated stages once automatically. Each stage has a configurable 20-minute deadline. Progress reflects actual stages; local models may take several minutes. A failed call is shown explicitly, with the idea preserved for retry. There is no template fallback presented as AI output.
+
+## What is generated
+
+- Overview, objectives, scope, user roles, responsibilities and core modules.
+- Functional and measurable non-functional requirements, priorities, rationale, acceptance criteria and verification.
+- Explicit assumptions, constraints, external dependencies, stories and use cases including exceptions.
+- Data entities, interface specifications, technical and operational needs, risks, release increments and glossary.
+- A justified comparison of Agile, Waterfall, Spiral, V-Model and Incremental, plus development phases and deliverables.
+- A numbered IEEE-style SRS containing introduction, overall description, specific requirements, scenarios, system specification, SDLC, verification, traceability and appendices.
+- Five project-specific UML diagrams: use case, domain class, sequence, activity and component views, with requirement links and explicit design assumptions.
+
+Download the SRS as **PDF**, **Markdown**, **HTML** or **JSON**, requirements traceability as **CSV**, or everything as a **ZIP**. The SRS PDF and HTML include rendered UML diagrams; Markdown includes editable PlantUML definitions. Each diagram can also be downloaded as SVG, PNG or PlantUML source. A separate UML ZIP contains all five views. The PDF embeds Noto Sans fonts under the included open font license. Generated choices are proposed assumptions; the app does not claim certification or completed implementation tests.
+
+The UML tab provides previews, actual-size viewing and downloads. Diagrams are compiled from the same roles, data entities, modules and use cases as the requirements. Rendering happens locally and needs no Java, external diagram service or additional model call. Existing saved projects receive diagrams automatically when opened. Sequence and activity views depict the primary shopping or module use case; the use-case view covers the full use-case catalogue. Class associations use identifiable field references and explicitly label inferred multiplicities as design assumptions.
+
+## Local data and operation
+
+Projects and generation jobs are saved atomically as local JSON under `.runtime/ecommerce`, or `SE_PROJECT_ECOMMERCE_DATA_DIR` if configured. Completed analyses appear in the dedicated **Saved projects** view, where they can be reopened with their requirements, SDLC justification, system specifications, SRS and UML diagrams. The idea screen only shows the project form. After generation, all seven analysis tabs are available and the result is marked as saved automatically. Reloading resumes job status checks. Cancel stops active inference; interrupted jobs are marked retryable failures on restart. Jobs run sequentially to avoid overwhelming the local model, with up to five queued jobs.
+
+The retired Studio database is backed up under `.runtime/legacy-studio-data`; older reference documents are preserved under `.runtime/legacy-reference-documents`.
+
+This is a local, single-user application bound to `127.0.0.1`. Documents and exports are plaintext. Model credentials stay on the server. Host, Origin and browser cross-site checks restrict access; generated content is escaped and served under a restrictive content security policy. Remote model endpoints require HTTPS.
+
+## Commands and verification
+
+```powershell
+npm run doctor
+npm run analyse -- "An online store for handmade ceramics"
+npm run analyse -- --file examples/shopsphere.md
 npm run check
+npm run test:browser
+npm run test:live
+npm start
 ```
 
-Runs TypeScript checks and a production build.
+`doctor` checks connectivity and model selection. `test:live` uses real model output and writes a verified project and exports under `.runtime/ecommerce-verification`; it needs a running LM Studio server and can reuse matching, validated real-model stages. Production generation always calls LM Studio. `test:browser` uses local Microsoft Edge headlessly to check the single-input flow, generated views, search, exports and responsive layout with controlled test data. `check` runs type checking, automated tests and the production build. CLI exports go under `artifacts/ecommerce/<document-id>`.
 
----
+Implementation details: [architecture](docs/PROJECT_SPECIFICATION.md), [SDLC policy](docs/ingested/ecommerce/sdlc-policy.md), [source boundaries](docs/ECOMMERCE_SOURCES.md).
 
-## Project Structure
-
-```
-RikuAI/
-├── docs/                  # Knowledge base (auto-indexed; add your own .md files)
-├── skills/                # Skill definitions (SKILL.md)
-├── src/mastra/
-│   ├── architect-agent.ts # Agent & Telegram handlers
-│   ├── prompts.ts         # System prompt
-│   ├── config.ts
-│   ├── lm-studio.ts
-│   ├── rag.ts             # BM25 retrieve + inject evidence
-│   └── index.ts
-├── .env.example
-└── package.json
-```
-
----
-
-## Scripts
-
-| Command | Description |
-| --- | --- |
-| `npm run dev` | Start Mastra in development mode |
-| `npm run build` | Production build |
-| `npm run start` | Run the production server |
-| `npm run typecheck` | TypeScript validation |
-| `npm run check` | Typecheck + build |
-
----
-
-## Deployment Notes
-
-The default configuration is optimized for local development. For a shared or production deployment:
-
-- Replace local LibSQL file paths with a managed database
-- Point inference at a hosted OpenAI-compatible endpoint instead of LM Studio
-- Use Telegram webhook mode (`TELEGRAM_MODE=webhook`) behind HTTPS
-
----
-
-## License
-
-MIT — see [LICENSE](LICENSE).
+See [verification results](docs/VERIFICATION.md) for the live-model and browser checks.

@@ -1,0 +1,1 @@
+An online flash-sale store for limited-edition sneakers. Customers need accurate availability, fair stock reservations, clear order confirmation and delivery tracking even when many people want the same pair.
